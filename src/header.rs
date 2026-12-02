@@ -1,4 +1,4 @@
-//! Code for heading the header of a Norton Guide database file.
+//! Code for reading the header of a Norton Guide database file.
 //!
 //! This module defines the `Header` struct, which represents the header
 //! data of a Norton Guide database file. It provides methods to read and
@@ -12,7 +12,7 @@ use std::io;
 pub(crate) struct Header {
     /// The magic number that identifies the file as a Norton Guide database.
     magic: u16,
-    /// The number of topics in the Norton Guide database file.
+    /// The number of menus in the Norton Guide database file.
     menu_count: u16,
     /// The title of the Norton Guide database file.
     title: String,
@@ -33,10 +33,11 @@ impl Header {
     ///
     /// # Arguments
     ///
-    /// * `file` - A mutable reference to a type that implements the `Read`
-    ///   trait.
+    /// * `reader` - A mutable reference to a `Reader` that reads from the
+    ///   Norton Guide database file.
     ///
     /// # Returns
+    ///
     /// * `io::Result<Self>` - Returns an `Ok(Header)` if successful, or
     ///   an `Err(io::Error)` if reading fails.
     pub fn new(reader: &mut Reader) -> io::Result<Self> {
@@ -64,9 +65,9 @@ impl Header {
         self.magic
     }
 
-    /// Returns the number of topics in the Norton Guide database file.
+    /// Returns the number of menus in the Norton Guide database file.
     /// # Returns
-    /// * `u16` - The number of topics read from the file.
+    /// * `u16` - The number of menus read from the file.
     pub fn menu_count(&self) -> u16 {
         self.menu_count
     }

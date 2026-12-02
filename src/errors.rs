@@ -13,7 +13,8 @@ pub enum NortonGuideError {
     #[error("unexpected entry type {found:?}")]
     UnexpectedEntryTypeError { found: u16 },
 
-    /// Error variant for an unexpected entry type in the Norton Guide file.
+    /// Error variant for a mismatched entry type in the Norton Guide file,
+    /// where a specific entry type was expected.
     #[error("unexpected entry type: expected {expected}, found {found}")]
     BadEntryTypeError { expected: u16, found: u16 },
 

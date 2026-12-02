@@ -25,17 +25,18 @@ pub struct NortonGuide {
 
 /// Implementations for the `NortonGuide` struct.
 impl NortonGuide {
-    /// Opens a Norton Guide database file at the specified path and reads
-    /// its header.
+    /// Opens a Norton Guide database file at the specified path, reads and
+    /// validates its header, and loads its menus.
     ///
     /// # Arguments
     ///
     /// * `path` - A path to the Norton Guide database file.
     ///
     /// # Returns
-    /// * `io::Result<Self>` - Returns an `Ok(NortonGuide)` if successful,
-    ///   or an `Err(io::Error)` if opening the file or reading the header
-    ///   fails.
+    ///
+    /// * `Result<Self, NortonGuideError>` - Returns an `Ok(NortonGuide)` if
+    ///   successful, or an `Err(NortonGuideError)` if opening the file fails,
+    ///   the magic number is invalid, or reading the header or menus fails.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, NortonGuideError> {
         let path = path.as_ref().to_path_buf();
         let mut reader = Reader::new(&path)?;
@@ -91,10 +92,10 @@ impl NortonGuide {
         self.magic().made_with()
     }
 
-    /// Returns the number of topics in the Norton Guide database file.
+    /// Returns the number of menus in the Norton Guide database file.
     ///
     /// # Returns
-    /// * `u16` - The number of topics read from the file.
+    /// * `u16` - The number of menus read from the file.
     pub fn menu_count(&self) -> u16 {
         self.header.menu_count()
     }
@@ -129,7 +130,8 @@ impl NortonGuide {
         &mut self.reader
     }
 
-    /// Loads the next entry from the Norton Guide database file.
+    /// Loads the entry at the current cursor position in the Norton Guide
+    /// database file, restoring the cursor position afterwards.
     ///
     /// # Returns
     /// * `Result<Entry, NortonGuideError>` - Returns an `Ok(Entry)`
