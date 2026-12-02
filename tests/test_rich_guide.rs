@@ -67,10 +67,7 @@ fn test_menu_prompt_count(os_lib: NortonGuide) {
 
 #[rstest]
 fn test_menu_prompt(os_lib: NortonGuide) {
-    assert_eq!(
-        os_lib.menu(0).unwrap().prompt(0).unwrap(),
-        "Functions"
-    );
+    assert_eq!(os_lib.menu(0).unwrap().prompt(0).unwrap(), "Functions");
 }
 
 #[rstest]
