@@ -29,7 +29,8 @@ impl Short {
     /// # Returns
     ///
     /// * `Result<Self, NortonGuideError>` - Returns an `Ok(Short)` if
-    ///   successful, or an `Err(NortonGuideError)` if reading fails.
+    ///   successful, or an `Err(NortonGuideError)` if reading fails or if
+    ///   `common.entry_type` is not `EntryType::Short`.
     pub fn new(common: Common, reader: &mut Reader) -> Result<Self, NortonGuideError> {
         if common.entry_type != EntryType::Short {
             return Err(NortonGuideError::BadEntryTypeError {

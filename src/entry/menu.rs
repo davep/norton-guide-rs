@@ -34,8 +34,9 @@ impl Menu {
     ///
     /// # Returns
     ///
-    /// * `std::io::Result<Self>` - Returns an `Ok(Menu)` if successful, or
-    ///   an `Err(std::io::Error)` if reading fails.
+    /// * `Result<Self, NortonGuideError>` - Returns an `Ok(Menu)` if
+    ///   successful, or an `Err(NortonGuideError)` if reading fails or if
+    ///   the entry type is not `EntryType::Menu`.
     pub fn new(guide: &mut Reader) -> Result<Self, NortonGuideError> {
         let entry_type = guide.read_encrypted_word()?;
         if entry_type != (EntryType::Menu as u16) {

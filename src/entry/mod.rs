@@ -38,7 +38,7 @@ impl TryFrom<Entry> for Short {
     ///
     /// * `Result<Self, Self::Error>` - Returns an `Ok(Short)` if the
     ///   conversion is successful, or an `Err(NortonGuideError)` if the
-    ///   entry isnot a short entry.
+    ///   entry is not a short entry.
     fn try_from(value: Entry) -> Result<Self, Self::Error> {
         match value {
             Entry::Short(short) => Ok(short),

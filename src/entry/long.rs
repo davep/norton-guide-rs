@@ -30,7 +30,8 @@ impl Long {
     /// # Returns
     ///
     /// * `Result<Self, NortonGuideError>` - Returns an `Ok(Long)` if
-    ///   successful, or an `Err(NortonGuideError)` if reading fails.
+    ///   successful, or an `Err(NortonGuideError)` if reading fails or if
+    ///   `common.entry_type` is not `EntryType::Long`.
     pub fn new(common: Common, reader: &mut Reader) -> Result<Self, NortonGuideError> {
         if common.entry_type != EntryType::Long {
             return Err(NortonGuideError::BadEntryTypeError {

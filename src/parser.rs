@@ -9,8 +9,7 @@ use crate::dosify::from_dos_char;
 const CTRL_CHAR: char = '^';
 
 /// The `ControlCode` enum represents the different control codes that can
-/// be used in a Norton Guide. Each variant corresponds to a specific
-/// control code character, which is represented by its ASCII value.
+/// be used in a Norton Guide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ControlCode {
     /// The control code for a foreground/background colour attribute.
@@ -145,8 +144,9 @@ impl<'a> Parser<'a> {
         ParseEvent::Normal
     }
 
-    /// Parse the next two characters as a hex byte, returning `None` if
-    /// they are not valid hex digits.
+    /// Parse the two bytes following the leading 2-byte control code
+    /// (`^a` or `^c`) as a hex byte, returning `None` if they are missing
+    /// or not valid hex digits.
     fn parse_hex_byte(&mut self) -> Option<u8> {
         u8::from_str_radix(self.raw.get(2..4)?, 16).ok()
     }

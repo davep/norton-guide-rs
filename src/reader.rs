@@ -76,7 +76,8 @@ impl Reader {
     /// # Returns
     ///
     /// * `io::Result<u64>` - Returns an `Ok(u64)` with the current position
-    ///   if successful, or an `Err(io::Error)` if retrieving
+    ///   if successful, or an `Err(io::Error)` if retrieving the position
+    ///   fails.
     pub fn position(&mut self) -> io::Result<u64> {
         self.handle.stream_position()
     }
@@ -87,6 +88,11 @@ impl Reader {
     ///
     /// * `count` - The number of bytes to skip. A positive value moves the
     ///   cursor forward, while a negative value moves it backward.
+    ///
+    /// # Returns
+    ///
+    /// * `io::Result<u64>` - Returns an `Ok(u64)` with the new position if
+    ///   successful, or an `Err(io::Error)` if seeking fails.
     pub fn skip(&mut self, count: i64) -> io::Result<u64> {
         self.handle.seek(SeekFrom::Current(count))
     }
@@ -109,7 +115,7 @@ impl Reader {
     /// Reads a specified number of bytes from the Norton Guide file into a
     /// fixed-size array.
     ///
-    /// # Arguments
+    /// # Type Parameters
     ///
     /// * `N` - The number of bytes to read.
     ///
@@ -127,14 +133,14 @@ impl Reader {
     /// file, decrypts them in place, and returns them in a fixed-size
     /// array.
     ///
-    /// # Arguments
+    /// # Type Parameters
     ///
     /// * `N` - The number of bytes to read and decrypt.
     ///
     /// # Returns
     ///
     /// * `std::io::Result<[u8; N]>` - Returns an `Ok([u8; N])` with the
-    ///   decrypted bytes if successful, or an `Err (std::io::Error)` if
+    ///   decrypted bytes if successful, or an `Err(std::io::Error)` if
     ///   reading fails.
     fn read_encrypted_bytes<const N: usize>(&mut self) -> io::Result<[u8; N]> {
         let mut buffer = self.read_bytes::<N>()?;
@@ -208,9 +214,9 @@ impl Reader {
 
     /// Reads a string of the specified length from the Norton Guide file.
     ///
-    /// The string is read as a sequence of bytes and converted to a UTF-8
-    /// string. If the string contains a null terminator, it will be
-    /// truncated at the null terminator.
+    /// The string is read as a sequence of MS-DOS (CP437) bytes and decoded
+    /// into a UTF-8 `String`. If the string contains a null terminator, it
+    /// will be truncated at the null terminator.
     ///
     /// # Arguments
     ///
