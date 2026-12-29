@@ -3,6 +3,7 @@ pub mod entry;
 pub mod errors;
 pub mod guide;
 pub mod header;
+pub mod iter;
 pub mod magic;
 pub mod parser;
 pub mod reader;

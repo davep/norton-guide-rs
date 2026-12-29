@@ -236,4 +236,15 @@ fn test_guide_load_at_eof_returns_out_of_bounds(valid_guide: PathBuf) {
     ));
 }
 
+#[rstest]
+fn test_entries_iterator_on_basic_guide(valid_guide: PathBuf) {
+    let mut guide = NortonGuide::open(&valid_guide).unwrap();
+    let entries: Vec<_> = guide
+        .entries()
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(!entries.is_empty());
+}
+
 // test_basics.rs ends here

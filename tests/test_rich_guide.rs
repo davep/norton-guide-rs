@@ -256,4 +256,94 @@ fn test_load_at_one_byte_before_eof_fails(mut os_lib: NortonGuide) {
     ));
 }
 
+#[rstest]
+fn test_entries_yields_all_entries_in_order(mut os_lib: NortonGuide) {
+    let entries: Vec<Entry> = os_lib
+        .entries()
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+
+    assert_eq!(entries.len(), 28);
+
+    let short_count = entries
+        .iter()
+        .filter(|entry| matches!(entry, Entry::Short(_)))
+        .count();
+    let long_count = entries
+        .iter()
+        .filter(|entry| matches!(entry, Entry::Long(_)))
+        .count();
+    assert_eq!(short_count, 3);
+    assert_eq!(long_count, 25);
+
+    let offsets: Vec<u64> = entries
+        .iter()
+        .map(|entry| match entry {
+            Entry::Short(short) => short.common.offset,
+            Entry::Long(long) => long.common.offset,
+        })
+        .collect();
+    assert!(offsets.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
+#[rstest]
+fn test_entries_starts_from_first_entry_after_seeking(mut os_lib: NortonGuide) {
+    let first_offset = os_lib.first_entry_offset();
+
+    // Seek into the middle of the guide.
+    os_lib.skip().unwrap().skip().unwrap();
+    let mid_entries: Vec<Entry> = os_lib
+        .entries()
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(mid_entries.len(), 28);
+    let first_from_mid = match &mid_entries[0] {
+        Entry::Short(short) => short.common.offset,
+        Entry::Long(long) => long.common.offset,
+    };
+    assert_eq!(first_from_mid, first_offset);
+
+    // Seek to the end of the guide.
+    let file_len = os_lib.file_len();
+    os_lib.goto(file_len).unwrap();
+    let end_entries: Vec<Entry> = os_lib
+        .entries()
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(end_entries.len(), 28);
+}
+
+#[rstest]
+#[case::single_padding_byte(&[0u8; 1])]
+#[case::null_padding(&[0u8; 16])]
+#[case::ff_padding(&[0xFFu8; 16])]
+fn test_entries_terminates_cleanly_on_trailing_padding(
+    os_lib: NortonGuide,
+    #[case] padding: &[u8],
+) {
+    let mut bytes = std::fs::read(os_lib.path()).unwrap();
+    bytes.extend_from_slice(padding);
+
+    let temp_path = std::env::temp_dir().join(format!(
+        "norton_guide_padded_{}_{}_{}.ng",
+        std::process::id(),
+        padding.len(),
+        padding[0]
+    ));
+    std::fs::write(&temp_path, &bytes).unwrap();
+
+    let result = NortonGuide::open(&temp_path)
+        .unwrap()
+        .entries()
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>();
+    let _ = std::fs::remove_file(&temp_path);
+
+    let entries = result.unwrap();
+    assert_eq!(entries.len(), 28);
+}
+
 // test_rich_guide.rs ends here

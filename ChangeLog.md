@@ -9,6 +9,8 @@
   ([#8](https://github.com/davep/norton-guide-rs/pull/8))
 - Added first-entry tracking and bounds-checked navigation.
   ([#9](https://github.com/davep/norton-guide-rs/pull/9))
+- Add EOF-safe sequential entry iterator to `NortonGuide`.
+  ([#10](https://github.com/davep/norton-guide-rs/pull/10))
 
 ## v0.0.2
 

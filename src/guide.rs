@@ -7,6 +7,7 @@ use crate::entry::types::EntryType;
 use crate::entry::{Common, Entry, Long, Menu, Short};
 use crate::errors::NortonGuideError;
 use crate::header::Header;
+use crate::iter::EntryIterator;
 use crate::magic::GuideMaker;
 use crate::reader::Reader;
 
@@ -261,6 +262,20 @@ impl NortonGuide {
         let entry_size = self.reader.read_encrypted_word()? as i64;
         self.reader.skip(entry_size + 22)?;
         Ok(self)
+    }
+
+    /// Returns an iterator over all `Short` and `Long` entries in the guide,
+    /// starting from `first_entry_offset`.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<EntryIterator<'_>, NortonGuideError>` - Returns an
+    ///   `Ok(EntryIterator)` positioned at the first entry if seeking
+    ///   succeeds, or an `Err(NortonGuideError)` if seeking fails.
+    pub fn entries(&mut self) -> Result<EntryIterator<'_>, NortonGuideError> {
+        self.goto_first()?;
+        let cursor = self.first_entry_offset;
+        Ok(EntryIterator::new(self, cursor))
     }
 }
 
