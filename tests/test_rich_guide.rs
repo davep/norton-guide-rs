@@ -9,7 +9,7 @@ use fixtures::*;
 
 use norton_guide::entry::{Entry, EntryType, Link, Long, Short};
 use norton_guide::magic::GuideMaker;
-use norton_guide::{NortonGuide, NortonGuideError};
+use norton_guide::{Header, NortonGuide, NortonGuideError};
 
 #[rstest]
 fn test_os_lib_magic(os_lib: NortonGuide) {
@@ -409,6 +409,21 @@ fn test_entry_plain_text_and_source_text(mut os_lib: NortonGuide) {
     assert_eq!(plain.lines().next(), Some(" OL_95AppTitle()"));
     assert_eq!(source.lines().count(), entry.lines().len());
     assert_eq!(plain.lines().count(), entry.lines().len());
+}
+
+#[rstest]
+fn test_header_open_matches_guide_metadata(os_lib: NortonGuide) {
+    let header = Header::open(os_lib.path()).unwrap();
+    assert_eq!(&header, os_lib.header());
+    assert_eq!(header.title(), os_lib.title());
+    assert_eq!(header.credits(), os_lib.credits());
+    assert_eq!(header.credits_text(), os_lib.credits().join("\n"));
+    assert_eq!(header.made_with(), os_lib.made_with());
+    assert_eq!(header.magic_string(), os_lib.magic_string());
+    assert_eq!(header.guide_maker(), os_lib.magic());
+    assert_eq!(header.menu_count(), os_lib.menu_count());
+    assert!(header.is_valid());
+    assert!(NortonGuide::is_guide(os_lib.path()));
 }
 
 // test_rich_guide.rs ends here

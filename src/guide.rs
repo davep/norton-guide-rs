@@ -46,7 +46,7 @@ impl NortonGuide {
         let path = path.as_ref().to_path_buf();
         let mut reader = Reader::new(&path)?;
         let header = Header::new(&mut reader)?;
-        if !GuideMaker::from_magic(header.magic()).is_valid() {
+        if !header.is_valid() {
             return Err(NortonGuideError::BadMagicError {
                 found: header.magic(),
             });
@@ -67,6 +67,30 @@ impl NortonGuide {
         })
     }
 
+    /// Checks whether the file at `path` is a valid Norton Guide database by
+    /// reading and validating only its header.
+    ///
+    /// # Arguments
+    ///
+    /// * `path` - A path to the candidate file.
+    ///
+    /// # Returns
+    ///
+    /// * `bool` - `true` if the file exists, can be read, and has a valid
+    ///   Norton Guide magic number; `false` otherwise.
+    pub fn is_guide(path: impl AsRef<Path>) -> bool {
+        Header::open(path).is_ok()
+    }
+
+    /// Returns a reference to the parsed [`Header`] of the Norton Guide file.
+    ///
+    /// # Returns
+    ///
+    /// * `&Header` - A reference to the guide's header metadata.
+    pub fn header(&self) -> &Header {
+        &self.header
+    }
+
     /// Returns the path of the Norton Guide file.
     ///
     /// # Returns
@@ -77,12 +101,12 @@ impl NortonGuide {
 
     /// Returns the magic number of the Norton Guide file as a `GuideMaker`.
     pub fn magic(&self) -> GuideMaker {
-        GuideMaker::from_magic(self.header.magic())
+        self.header.guide_maker()
     }
 
     /// Returns whether the Norton Guide file is valid based on its magic number.
     pub fn is_valid(&self) -> bool {
-        self.magic().is_valid()
+        self.header.is_valid()
     }
 
     /// Returns the magic number as a string.
@@ -90,7 +114,7 @@ impl NortonGuide {
     /// # Returns
     /// * `String` - The magic number converted to a string.
     pub fn magic_string(&self) -> String {
-        self.magic().to_magic_string()
+        self.header.magic_string()
     }
 
     /// Returns the name of the software that created the Norton Guide file.
@@ -98,7 +122,7 @@ impl NortonGuide {
     /// # Returns
     /// * `&'static str` - The name of the software that created the Norton Guide file.
     pub fn made_with(&self) -> &'static str {
-        self.magic().made_with()
+        self.header.made_with()
     }
 
     /// Returns the number of menus in the Norton Guide database file.

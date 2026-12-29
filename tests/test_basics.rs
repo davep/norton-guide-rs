@@ -6,7 +6,7 @@ use norton_guide::entry::parent::EntryParent;
 use norton_guide::entry::{Common, EntryType, Short};
 use norton_guide::magic::GuideMaker;
 use norton_guide::reader::Reader;
-use norton_guide::{NortonGuide, NortonGuideError};
+use norton_guide::{Header, NortonGuide, NortonGuideError};
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
@@ -258,6 +258,56 @@ fn test_menus_slice_on_basic_guide(valid_guide: PathBuf) {
     assert_eq!(menu.items().len(), 1);
     assert_eq!(menu.items()[0].text, "Welcome To EG");
     assert!(menu.items()[0].offset.is_some());
+}
+
+#[rstest]
+fn test_header_open_valid_guide(valid_guide: PathBuf) {
+    let header = Header::open(&valid_guide).unwrap();
+    let guide = NortonGuide::open(&valid_guide).unwrap();
+    assert_eq!(&header, guide.header());
+    assert_eq!(header.title(), "Expert Guide");
+    assert_eq!(header.menu_count(), 1);
+    assert_eq!(header.guide_maker(), GuideMaker::NortonGuide);
+    assert!(header.is_valid());
+    assert_eq!(header.magic_string(), "NG");
+    assert_eq!(header.made_with(), "Norton Guide");
+}
+
+#[rstest]
+fn test_header_open_not_a_guide_fails(not_a_guide: PathBuf) {
+    assert!(matches!(
+        Header::open(&not_a_guide).unwrap_err(),
+        NortonGuideError::BadMagicError { .. }
+    ));
+}
+
+#[rstest]
+fn test_header_open_missing_file_fails(missing_guide: PathBuf) {
+    assert!(matches!(
+        Header::open(&missing_guide).unwrap_err(),
+        NortonGuideError::Io(e) if e.kind() == ErrorKind::NotFound
+    ));
+}
+
+#[rstest]
+fn test_header_open_empty_file_fails(empty_guide: PathBuf) {
+    assert!(matches!(
+        Header::open(&empty_guide).unwrap_err(),
+        NortonGuideError::Io(e) if e.kind() == ErrorKind::UnexpectedEof
+    ));
+}
+
+#[rstest]
+fn test_is_guide(
+    valid_guide: PathBuf,
+    not_a_guide: PathBuf,
+    empty_guide: PathBuf,
+    missing_guide: PathBuf,
+) {
+    assert!(NortonGuide::is_guide(&valid_guide));
+    assert!(!NortonGuide::is_guide(&not_a_guide));
+    assert!(!NortonGuide::is_guide(&empty_guide));
+    assert!(!NortonGuide::is_guide(&missing_guide));
 }
 
 // test_basics.rs ends here

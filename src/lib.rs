@@ -11,5 +11,6 @@ pub mod rle;
 
 pub use errors::NortonGuideError;
 pub use guide::NortonGuide;
+pub use header::Header;
 
 // lib.rs ends here
