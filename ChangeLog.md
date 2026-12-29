@@ -8,7 +8,7 @@
   migrated various offsets to use `Option`.
   ([#8](https://github.com/davep/norton-guide-rs/pull/8))
 - Added first-entry tracking and bounds-checked navigation.
-  ([#10](https://github.com/davep/norton-guide-rs/pull/10))
+  ([#9](https://github.com/davep/norton-guide-rs/pull/9))
 
 ## v0.0.2
 
