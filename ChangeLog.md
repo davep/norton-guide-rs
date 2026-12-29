@@ -11,6 +11,8 @@
   ([#9](https://github.com/davep/norton-guide-rs/pull/9))
 - Add EOF-safe sequential entry iterator to `NortonGuide`.
   ([#10](https://github.com/davep/norton-guide-rs/pull/10))
+- Added shared `Entry` accessors and paired `Link` items.
+  ([#11](https://github.com/davep/norton-guide-rs/pull/11))
 
 ## v0.0.2
 
