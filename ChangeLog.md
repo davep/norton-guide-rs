@@ -15,6 +15,8 @@
   ([#11](https://github.com/davep/norton-guide-rs/pull/11))
 - Added plain-text helpers and structured DOS ColourAttribute.
   ([#12](https://github.com/davep/norton-guide-rs/pull/12))
+- Exposed `Header` for lightweight guide inspection without loading menus.
+  ([#13](https://github.com/davep/norton-guide-rs/pull/13))
 
 ## v0.0.2
 
