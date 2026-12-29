@@ -21,6 +21,7 @@ pub use short::Short;
 pub use types::EntryType;
 
 use crate::NortonGuideError;
+use crate::parser;
 
 /// The `Entry` enum represents a Norton Guide entry, which can be either a short or long entry.
 #[derive(Debug, Clone)]
@@ -136,6 +137,30 @@ impl Entry {
             Self::Short(_) => None,
             Self::Long(long) => long.see_also.as_ref(),
         }
+    }
+
+    /// Returns all lines of the entry with Norton Guide control codes
+    /// stripped, joined by `\n`.
+    ///
+    /// # Returns
+    ///
+    /// * `String` - The plain-text representation of the entry.
+    pub fn plain_text(&self) -> String {
+        self.lines()
+            .iter()
+            .map(|line| parser::plain_text(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    /// Returns all raw lines of the entry (including Norton Guide control
+    /// codes), joined by `\n`.
+    ///
+    /// # Returns
+    ///
+    /// * `String` - The raw source text of the entry.
+    pub fn source_text(&self) -> String {
+        self.lines().join("\n")
     }
 }
 
@@ -270,6 +295,43 @@ mod tests {
 
         let without_see_also = sample_long_entry(None);
         assert_eq!(without_see_also.see_also(), None);
+    }
+
+    #[test]
+    fn test_entry_plain_text_and_source_text() {
+        let short = Entry::Short(Short {
+            common: Common {
+                entry_type: EntryType::Short,
+                line_count: 2,
+                size: 10,
+                has_see_also: false,
+                parent: EntryParent::default(),
+                previous: None,
+                next: None,
+                offset: 0,
+            },
+            lines: vec!["^bHeading^b".to_string(), "^a1EValue^^1^n ^cC4".to_string()],
+            offsets: vec![None, None],
+        });
+        assert_eq!(short.source_text(), "^bHeading^b\n^a1EValue^^1^n ^cC4");
+        assert_eq!(short.plain_text(), "Heading\nValue^1 ─");
+
+        let long = Entry::Long(Long {
+            common: Common {
+                entry_type: EntryType::Long,
+                line_count: 2,
+                size: 20,
+                has_see_also: false,
+                parent: EntryParent::default(),
+                previous: None,
+                next: None,
+                offset: 0,
+            },
+            lines: vec![" ^bOL_95AppTitle()".to_string(), "^uSyntax^u".to_string()],
+            see_also: None,
+        });
+        assert_eq!(long.source_text(), " ^bOL_95AppTitle()\n^uSyntax^u");
+        assert_eq!(long.plain_text(), " OL_95AppTitle()\nSyntax");
     }
 }
 

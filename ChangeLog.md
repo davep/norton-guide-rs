@@ -13,6 +13,8 @@
   ([#10](https://github.com/davep/norton-guide-rs/pull/10))
 - Added shared `Entry` accessors and paired `Link` items.
   ([#11](https://github.com/davep/norton-guide-rs/pull/11))
+- Added plain-text helpers and structured DOS ColourAttribute.
+  ([#12](https://github.com/davep/norton-guide-rs/pull/12))
 
 ## v0.0.2
 
