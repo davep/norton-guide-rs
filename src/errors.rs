@@ -26,6 +26,15 @@ pub enum NortonGuideError {
     #[error("entry is not a long entry")]
     NotLongError,
 
+    /// Error variant used when an offset is outside the bounds of the guide file.
+    #[error("offset {offset} is out of bounds for file of length {file_len}")]
+    OffsetOutOfBounds {
+        /// The requested byte offset.
+        offset: u64,
+        /// The total length of the guide file in bytes.
+        file_len: u64,
+    },
+
     /// Error variant for IO errors.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),

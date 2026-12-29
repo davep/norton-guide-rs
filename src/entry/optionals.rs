@@ -33,4 +33,29 @@ pub fn optional_offset(value: u32) -> Option<u32> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::rstest;
+
+    #[rstest]
+    #[case::zero(0, Some(0))]
+    #[case::regular(42, Some(42))]
+    #[case::max_valid(0xFFFE, Some(0xFFFE))]
+    #[case::sentinel(0xFFFF, None)]
+    fn test_optional_index(#[case] value: u16, #[case] expected: Option<u16>) {
+        assert_eq!(optional_index(value), expected);
+    }
+
+    #[rstest]
+    #[case::zero_sentinel(0, None)]
+    #[case::max_sentinel(0xFFFFFFFF, None)]
+    #[case::min_valid(1, Some(1))]
+    #[case::regular(525, Some(525))]
+    #[case::max_valid(0xFFFFFFFE, Some(0xFFFFFFFE))]
+    fn test_optional_offset(#[case] value: u32, #[case] expected: Option<u32>) {
+        assert_eq!(optional_offset(value), expected);
+    }
+}
+
 // optionals.rs ends here
