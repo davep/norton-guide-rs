@@ -76,13 +76,87 @@ enum TextMode {
     Attribute,
 }
 
+/// An 8-bit MS-DOS foreground/background colour attribute (`^aXX`).
+///
+/// The low nibble holds the 4-bit foreground colour index (`0..=15`) and the
+/// high nibble holds the 4-bit background colour index (`0..=15`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ColourAttribute(pub u8);
+
+/// Implementations for the `ColourAttribute` struct.
+impl ColourAttribute {
+    /// Returns the raw 8-bit attribute byte.
+    ///
+    /// # Returns
+    ///
+    /// * `u8` - The raw 8-bit MS-DOS colour attribute.
+    #[inline]
+    pub const fn raw(self) -> u8 {
+        self.0
+    }
+
+    /// Returns the 4-bit MS-DOS foreground colour index (`0..=15`).
+    ///
+    /// # Returns
+    ///
+    /// * `u8` - The foreground colour index from the low nibble.
+    #[inline]
+    pub const fn foreground(self) -> u8 {
+        self.0 & 0x0F
+    }
+
+    /// Returns the 4-bit MS-DOS background colour index (`0..=15`).
+    ///
+    /// # Returns
+    ///
+    /// * `u8` - The background colour index from the high nibble.
+    #[inline]
+    pub const fn background(self) -> u8 {
+        (self.0 >> 4) & 0x0F
+    }
+}
+
+/// Implement `From<u8>` for `ColourAttribute`.
+impl From<u8> for ColourAttribute {
+    /// Converts a raw 8-bit attribute byte into a [`ColourAttribute`].
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - The raw 8-bit MS-DOS colour attribute byte.
+    ///
+    /// # Returns
+    ///
+    /// * `Self` - The corresponding [`ColourAttribute`].
+    #[inline]
+    fn from(value: u8) -> Self {
+        Self(value)
+    }
+}
+
+/// Implement `From<ColourAttribute>` for `u8`.
+impl From<ColourAttribute> for u8 {
+    /// Extracts the raw 8-bit attribute byte from a [`ColourAttribute`].
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - The [`ColourAttribute`] to convert.
+    ///
+    /// # Returns
+    ///
+    /// * `u8` - The raw 8-bit MS-DOS colour attribute byte.
+    #[inline]
+    fn from(value: ColourAttribute) -> Self {
+        value.0
+    }
+}
+
 /// The `ParseEvent` enum represents the events emitted by the [`Parser`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseEvent<'a> {
     /// A slice of plain text to display.
     Text(&'a str),
     /// A foreground/background colour attribute (`^aXX`).
-    Colour(u8),
+    Colour(ColourAttribute),
     /// Reset text mode back to normal (`^n` or toggled colour attribute).
     Normal,
     /// Enable/disable bold mode (`^b`).
@@ -93,6 +167,27 @@ pub enum ParseEvent<'a> {
     Underline(bool),
 }
 
+/// Strips all Norton Guide control codes from `raw`, expanding `^cXX` and `^^`
+/// into their plain UTF-8 text equivalents.
+///
+/// # Arguments
+///
+/// * `raw` - A string slice containing Norton Guide markup text.
+///
+/// # Returns
+///
+/// * `String` - The plain UTF-8 text with all formatting control codes
+///   removed.
+pub fn plain_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for event in Parser::new(raw) {
+        if let ParseEvent::Text(slice) = event {
+            out.push_str(slice);
+        }
+    }
+    out
+}
+
 /// Parser for Norton Guide text lines.
 ///
 /// Implements [`Iterator`], yielding a stream of [`ParseEvent`] items as it
@@ -100,7 +195,7 @@ pub enum ParseEvent<'a> {
 pub struct Parser<'a> {
     raw: &'a str,
     mode: TextMode,
-    last_attribute: Option<u8>,
+    last_attribute: Option<ColourAttribute>,
 }
 
 /// The `Parser` struct is responsible for parsing the text of a Norton
@@ -166,7 +261,8 @@ impl<'a> Parser<'a> {
 
     /// Handle the `^aXX` control code for foreground/background colour attributes.
     fn ctrl_a(&mut self) -> ParseEvent<'a> {
-        if let Some(colour) = self.parse_hex_byte() {
+        if let Some(raw_colour) = self.parse_hex_byte() {
+            let colour = ColourAttribute::from(raw_colour);
             self.advance(4);
             if self.mode == TextMode::Attribute && self.last_attribute == Some(colour) {
                 // If a colour attribute is already active and the same
@@ -317,15 +413,21 @@ mod tests {
     }
 
     #[rstest]
-    #[case::single_ctrl_a("^aABTest", vec![Colour(0xAB), Text("Test")])]
+    #[case::single_ctrl_a("^aABTest", vec![Colour(ColourAttribute(0xAB)), Text("Test")])]
     #[case::multiple_ctrl_a(
         "^aABTest^aBCMoreText^aCD",
-        vec![Colour(0xAB), Text("Test"), Colour(0xBC), Text("MoreText"), Colour(0xCD)]
+        vec![
+            Colour(ColourAttribute(0xAB)),
+            Text("Test"),
+            Colour(ColourAttribute(0xBC)),
+            Text("MoreText"),
+            Colour(ColourAttribute(0xCD)),
+        ]
     )]
     #[case::invalid_hex_ctrl_a("^aZZTest", vec![Text("^aZZ"), Text("Test")])]
     #[case::toggle_ctrl_a(
         "^aABTest^aABMoreText",
-        vec![Colour(0xAB), Text("Test"), Normal, Text("MoreText")]
+        vec![Colour(ColourAttribute(0xAB)), Text("Test"), Normal, Text("MoreText")]
     )]
     #[case::ctrl_b_toggle(
         "^bBoldText^bNormalText",
@@ -358,6 +460,40 @@ mod tests {
     #[case::dangling_ctrl("Test^", vec![Text("Test")])]
     fn test_control_characters(#[case] input: &str, #[case] expected: Vec<ParseEvent>) {
         assert!(Parser::new(input).eq(expected));
+    }
+
+    #[rstest]
+    #[case::yellow_on_blue(0x1E, 0x0E, 0x01)]
+    #[case::all_zero(0x00, 0x00, 0x00)]
+    #[case::all_ones(0xFF, 0x0F, 0x0F)]
+    #[case::low_nibble_only(0x0F, 0x0F, 0x00)]
+    #[case::high_nibble_only(0xF0, 0x00, 0x0F)]
+    fn test_colour_attribute(#[case] raw: u8, #[case] expected_fg: u8, #[case] expected_bg: u8) {
+        let attr = ColourAttribute::from(raw);
+        assert_eq!(attr, ColourAttribute(raw));
+        assert_eq!(attr.raw(), raw);
+        assert_eq!(u8::from(attr), raw);
+        assert_eq!(attr.foreground(), expected_fg);
+        assert_eq!(attr.background(), expected_bg);
+    }
+
+    #[rstest]
+    #[case::empty("", "")]
+    #[case::plain("Hello, Norton Guide!", "Hello, Norton Guide!")]
+    #[case::attr("^a1EColoured^a1E plain", "Coloured plain")]
+    #[case::bold("^bOL_95AppTitle()^b", "OL_95AppTitle()")]
+    #[case::reverse("^rReverse^r", "Reverse")]
+    #[case::underline("^uUnderline^u", "Underline")]
+    #[case::normal("^bBold^nNormal", "BoldNormal")]
+    #[case::char_ascii("^c41^c42^c43", "ABC")]
+    #[case::char_cp437("^cC4^cC4^cC4", "───")]
+    #[case::literal_caret("a ^^ b ^^ c", "a ^ b ^ c")]
+    #[case::invalid_hex_attr("^aZZTest", "^aZZTest")]
+    #[case::invalid_hex_char("^cZZTest", "^cZZTest")]
+    #[case::unsupported_ctrl("^xHello", "xHello")]
+    #[case::dangling_caret("Trailing^", "Trailing")]
+    fn test_plain_text(#[case] input: &str, #[case] expected: &str) {
+        assert_eq!(plain_text(input), expected);
     }
 }
 

@@ -399,4 +399,16 @@ fn test_long_entry_accessors_and_see_also_items(mut os_lib: NortonGuide) {
     assert!(see_also.offset(0).is_some());
 }
 
+#[rstest]
+fn test_entry_plain_text_and_source_text(mut os_lib: NortonGuide) {
+    let entry = os_lib.skip().unwrap().load().unwrap();
+    let source = entry.source_text();
+    let plain = entry.plain_text();
+
+    assert_eq!(source.lines().next(), Some(" ^bOL_95AppTitle()"));
+    assert_eq!(plain.lines().next(), Some(" OL_95AppTitle()"));
+    assert_eq!(source.lines().count(), entry.lines().len());
+    assert_eq!(plain.lines().count(), entry.lines().len());
+}
+
 // test_rich_guide.rs ends here
