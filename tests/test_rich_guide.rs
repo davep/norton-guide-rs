@@ -7,9 +7,9 @@ mod fixtures;
 
 use fixtures::*;
 
-use norton_guide::NortonGuide;
 use norton_guide::entry::{Entry, Long, Short};
 use norton_guide::magic::GuideMaker;
+use norton_guide::{NortonGuide, NortonGuideError};
 
 #[rstest]
 fn test_os_lib_magic(os_lib: NortonGuide) {
@@ -183,6 +183,77 @@ fn test_second_entry_normalized_offsets(mut os_lib: NortonGuide) {
     assert!(long.common.next.is_some());
     let see_also = long.see_also.expect("second entry should have see-also");
     assert!(see_also.offsets.iter().all(Option::is_some));
+}
+
+#[rstest]
+fn test_first_entry_offset_matches_first_entry(mut os_lib: NortonGuide) {
+    let first = Short::try_from(os_lib.load().unwrap()).unwrap();
+    assert_eq!(os_lib.first_entry_offset(), first.common.offset);
+}
+
+#[rstest]
+fn test_file_len_matches_metadata(os_lib: NortonGuide) {
+    let expected = std::fs::metadata(os_lib.path()).unwrap().len();
+    assert_eq!(os_lib.file_len(), expected);
+}
+
+#[rstest]
+fn test_load_first_after_seeking_elsewhere(mut os_lib: NortonGuide) {
+    let expected_offset = os_lib.first_entry_offset();
+    os_lib.skip().unwrap().skip().unwrap();
+    assert_ne!(os_lib.reader().position().unwrap(), expected_offset);
+
+    let first = Short::try_from(os_lib.load_first().unwrap()).unwrap();
+    assert_eq!(first.common.offset, expected_offset);
+    assert_eq!(os_lib.reader().position().unwrap(), expected_offset);
+}
+
+#[rstest]
+fn test_goto_first_resets_cursor(mut os_lib: NortonGuide) {
+    let expected_offset = os_lib.first_entry_offset();
+    os_lib.skip().unwrap();
+    assert_ne!(os_lib.reader().position().unwrap(), expected_offset);
+
+    os_lib.goto_first().unwrap();
+    assert_eq!(os_lib.reader().position().unwrap(), expected_offset);
+}
+
+#[rstest]
+fn test_load_at_menu_offset(mut os_lib: NortonGuide) {
+    let menu_offset = u64::from(os_lib.menu(0).unwrap().offset(0).unwrap());
+    os_lib.skip().unwrap();
+
+    let entry = Short::try_from(os_lib.load_at(menu_offset).unwrap()).unwrap();
+    assert_eq!(entry.common.offset, menu_offset);
+    assert_eq!(os_lib.reader().position().unwrap(), menu_offset);
+}
+
+#[rstest]
+#[case::past_eof(100)]
+#[case::at_eof(0)]
+fn test_load_at_out_of_bounds_fails(mut os_lib: NortonGuide, #[case] extra: u64) {
+    let file_len = os_lib.file_len();
+    let target = file_len + extra;
+    assert!(matches!(
+        os_lib.load_at(target).unwrap_err(),
+        NortonGuideError::OffsetOutOfBounds {
+            offset,
+            file_len: reported_len
+        } if offset == target && reported_len == file_len
+    ));
+}
+
+#[rstest]
+fn test_load_at_one_byte_before_eof_fails(mut os_lib: NortonGuide) {
+    let file_len = os_lib.file_len();
+    let target = file_len - 1;
+    assert!(matches!(
+        os_lib.load_at(target).unwrap_err(),
+        NortonGuideError::OffsetOutOfBounds {
+            offset,
+            file_len: reported_len
+        } if offset == target && reported_len == file_len
+    ));
 }
 
 // test_rich_guide.rs ends here

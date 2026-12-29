@@ -21,6 +21,10 @@ pub struct NortonGuide {
     path: PathBuf,
     /// The file reader for the Norton Guide database file.
     reader: Reader,
+    /// The byte offset of the first entry in the Norton Guide database file.
+    first_entry_offset: u64,
+    /// The total length of the Norton Guide database file in bytes.
+    file_len: u64,
 }
 
 /// Implementations for the `NortonGuide` struct.
@@ -50,11 +54,15 @@ impl NortonGuide {
         for _ in 0..header.menu_count() {
             menus.push(Menu::new(&mut reader)?);
         }
+        let first_entry_offset = reader.position()?;
+        let file_len = reader.len()?;
         Ok(Self {
             header,
             menus,
             path,
             reader,
+            first_entry_offset,
+            file_len,
         })
     }
 
@@ -121,6 +129,25 @@ impl NortonGuide {
         self.header.credits()
     }
 
+    /// Returns the byte offset of the first entry in the guide (immediately
+    /// following the header and menus).
+    ///
+    /// # Returns
+    ///
+    /// * `u64` - The byte offset of the first entry.
+    pub fn first_entry_offset(&self) -> u64 {
+        self.first_entry_offset
+    }
+
+    /// Returns the total length of the Norton Guide database file in bytes.
+    ///
+    /// # Returns
+    ///
+    /// * `u64` - The total length of the file in bytes.
+    pub fn file_len(&self) -> u64 {
+        self.file_len
+    }
+
     /// Returns a mutable reference to the `Reader` instance for the Norton
     /// Guide database file.
     ///
@@ -130,15 +157,57 @@ impl NortonGuide {
         &mut self.reader
     }
 
+    /// Seeks the internal cursor to the specified byte `offset`, validating
+    /// that it lies within the bounds of the guide file.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - The byte offset to seek to.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<&mut Self, NortonGuideError>` - Returns `Ok(&mut Self)` if
+    ///   seeking succeeds, or `Err(NortonGuideError::OffsetOutOfBounds)` if
+    ///   `offset` exceeds `file_len`.
+    pub fn goto(&mut self, offset: u64) -> Result<&mut Self, NortonGuideError> {
+        if offset > self.file_len {
+            return Err(NortonGuideError::OffsetOutOfBounds {
+                offset,
+                file_len: self.file_len,
+            });
+        }
+        self.reader.goto(offset)?;
+        Ok(self)
+    }
+
+    /// Seeks the internal cursor back to the first entry in the guide.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<&mut Self, NortonGuideError>` - Returns `Ok(&mut Self)` if
+    ///   seeking succeeds, or an `Err(NortonGuideError)` if seeking fails.
+    pub fn goto_first(&mut self) -> Result<&mut Self, NortonGuideError> {
+        self.goto(self.first_entry_offset)
+    }
+
     /// Loads the entry at the current cursor position in the Norton Guide
     /// database file, restoring the cursor position afterwards.
     ///
     /// # Returns
     /// * `Result<Entry, NortonGuideError>` - Returns an `Ok(Entry)`
-    ///   if successful, or an `Err(NortonGuideError)` if reading the entry
-    ///   fails or if the entry type is unexpected.
+    ///   if successful, or an `Err(NortonGuideError)` if the cursor is out of
+    ///   bounds, reading the entry fails, or the entry type is unexpected.
     pub fn load(&mut self) -> Result<Entry, NortonGuideError> {
-        let position = self.reader().position()?;
+        let position = self.reader.position()?;
+        if position
+            .checked_add(2)
+            .is_none_or(|end| end > self.file_len)
+        {
+            return Err(NortonGuideError::OffsetOutOfBounds {
+                offset: position,
+                file_len: self.file_len,
+            });
+        }
         let common = Common::new(self.reader())?;
         let result = match common.entry_type {
             EntryType::Short => Ok(Entry::Short(Short::new(common, self.reader())?)),
@@ -149,6 +218,33 @@ impl NortonGuide {
         };
         self.reader.goto(position)?;
         result
+    }
+
+    /// Loads the entry at the specified byte `offset`, leaving the internal
+    /// cursor positioned at `offset`.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - The byte offset of the entry to load.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Entry, NortonGuideError>` - Returns an `Ok(Entry)` if
+    ///   successful, or an `Err(NortonGuideError)` if `offset` is out of
+    ///   bounds or reading the entry fails.
+    pub fn load_at(&mut self, offset: u64) -> Result<Entry, NortonGuideError> {
+        self.goto(offset)?.load()
+    }
+
+    /// Loads the first entry in the guide, leaving the internal cursor
+    /// positioned at `first_entry_offset`.
+    ///
+    /// # Returns
+    ///
+    /// * `Result<Entry, NortonGuideError>` - Returns an `Ok(Entry)` if
+    ///   successful, or an `Err(NortonGuideError)` if reading the entry fails.
+    pub fn load_first(&mut self) -> Result<Entry, NortonGuideError> {
+        self.load_at(self.first_entry_offset)
     }
 
     /// Skips the next entry in the Norton Guide database file.

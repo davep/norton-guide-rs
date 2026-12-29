@@ -71,6 +71,28 @@ impl Reader {
         })
     }
 
+    /// Returns the total length of the Norton Guide file in bytes.
+    ///
+    /// # Returns
+    ///
+    /// * `io::Result<u64>` - Returns an `Ok(u64)` with the length of the file
+    ///   in bytes if successful, or an `Err(io::Error)` if reading the file
+    ///   metadata fails.
+    pub fn len(&self) -> io::Result<u64> {
+        self.handle.metadata().map(|metadata| metadata.len())
+    }
+
+    /// Returns whether the Norton Guide file is empty (zero bytes in length).
+    ///
+    /// # Returns
+    ///
+    /// * `io::Result<bool>` - Returns `Ok(true)` if the file is empty,
+    ///   `Ok(false)` otherwise, or an `Err(io::Error)` if reading the file
+    ///   metadata fails.
+    pub fn is_empty(&self) -> io::Result<bool> {
+        Ok(self.len()? == 0)
+    }
+
     /// Returns the current position of the file cursor in the Norton Guide.
     ///
     /// # Returns

@@ -189,4 +189,51 @@ fn test_short_truncated_stream_returns_io_error(empty_guide: PathBuf) {
     ));
 }
 
+#[rstest]
+fn test_reader_len_and_is_empty(valid_guide: PathBuf, empty_guide: PathBuf) {
+    let empty_reader = Reader::new(&empty_guide).unwrap();
+    assert_eq!(empty_reader.len().unwrap(), 0);
+    assert!(empty_reader.is_empty().unwrap());
+
+    let valid_reader = Reader::new(&valid_guide).unwrap();
+    let expected_len = std::fs::metadata(&valid_guide).unwrap().len();
+    assert_eq!(valid_reader.len().unwrap(), expected_len);
+    assert!(!valid_reader.is_empty().unwrap());
+}
+
+#[rstest]
+fn test_guide_file_len(valid_guide: PathBuf) {
+    let expected_len = std::fs::metadata(&valid_guide).unwrap().len();
+    let guide = NortonGuide::open(&valid_guide).unwrap();
+    assert_eq!(guide.file_len(), expected_len);
+}
+
+#[rstest]
+fn test_guide_goto_out_of_bounds_fails(valid_guide: PathBuf) {
+    let mut guide = NortonGuide::open(&valid_guide).unwrap();
+    let file_len = guide.file_len();
+    let target = file_len + 1;
+    assert!(matches!(
+        guide.goto(target).unwrap_err(),
+        NortonGuideError::OffsetOutOfBounds {
+            offset,
+            file_len: reported_len
+        } if offset == target && reported_len == file_len
+    ));
+}
+
+#[rstest]
+fn test_guide_load_at_eof_returns_out_of_bounds(valid_guide: PathBuf) {
+    let mut guide = NortonGuide::open(&valid_guide).unwrap();
+    let file_len = guide.file_len();
+    guide.goto(file_len).unwrap();
+    assert!(matches!(
+        guide.load().unwrap_err(),
+        NortonGuideError::OffsetOutOfBounds {
+            offset,
+            file_len: reported_len
+        } if offset == file_len && reported_len == file_len
+    ));
+}
+
 // test_basics.rs ends here
