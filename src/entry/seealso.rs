@@ -34,7 +34,7 @@ impl SeeAlso {
         let count = reader.read_encrypted_word()?;
         let mut offsets = Vec::with_capacity(count as usize);
         for _ in 0..count {
-            offsets.push(reader.read_encrypted_word()? as u32);
+            offsets.push(reader.read_encrypted_long()?);
         }
         let mut prompts = Vec::with_capacity(count as usize);
         for _ in 0..count {
