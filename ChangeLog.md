@@ -1,8 +1,8 @@
 # ChangeLog
 
-## Unreleased
+## v0.0.3
 
-**Released WiP**
+**Released 2026-12-29**
 
 - Migrated to returning errors rather than allowing code to panic; also
   migrated various offsets to use `Option`.
