@@ -247,4 +247,17 @@ fn test_entries_iterator_on_basic_guide(valid_guide: PathBuf) {
     assert!(!entries.is_empty());
 }
 
+#[rstest]
+fn test_menus_slice_on_basic_guide(valid_guide: PathBuf) {
+    let guide = NortonGuide::open(&valid_guide).unwrap();
+    assert_eq!(guide.menus().len(), 1);
+    let menu = &guide.menus()[0];
+    assert_eq!(menu.title(), "Expert Guide");
+    assert_eq!(menu.len(), 1);
+    assert!(!menu.is_empty());
+    assert_eq!(menu.items().len(), 1);
+    assert_eq!(menu.items()[0].text, "Welcome To EG");
+    assert!(menu.items()[0].offset.is_some());
+}
+
 // test_basics.rs ends here

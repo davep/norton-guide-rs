@@ -7,7 +7,7 @@ mod fixtures;
 
 use fixtures::*;
 
-use norton_guide::entry::{Entry, Long, Short};
+use norton_guide::entry::{Entry, EntryType, Link, Long, Short};
 use norton_guide::magic::GuideMaker;
 use norton_guide::{NortonGuide, NortonGuideError};
 
@@ -182,7 +182,8 @@ fn test_second_entry_normalized_offsets(mut os_lib: NortonGuide) {
     assert_eq!(long.common.previous, None);
     assert!(long.common.next.is_some());
     let see_also = long.see_also.expect("second entry should have see-also");
-    assert!(see_also.offsets.iter().all(Option::is_some));
+    assert!(!see_also.is_empty());
+    assert!(see_also.items().iter().all(|item| item.offset.is_some()));
 }
 
 #[rstest]
@@ -344,6 +345,58 @@ fn test_entries_terminates_cleanly_on_trailing_padding(
 
     let entries = result.unwrap();
     assert_eq!(entries.len(), 28);
+}
+
+#[rstest]
+fn test_menus_and_menu_items(os_lib: NortonGuide) {
+    assert_eq!(os_lib.menus().len(), 1);
+    let menu = &os_lib.menus()[0];
+    assert_eq!(menu.title(), "OSLIB");
+    assert_eq!(menu.len(), 5);
+    assert!(!menu.is_empty());
+    assert_eq!(menu.items()[0], Link::new("Functions", Some(525)));
+    assert_eq!(menu.prompt(0), Some("Functions"));
+    assert_eq!(menu.offset(0), Some(525));
+}
+
+#[rstest]
+fn test_short_links_and_entry_accessors(mut os_lib: NortonGuide) {
+    let entry = os_lib.load_first().unwrap();
+    assert!(entry.is_short());
+    assert!(!entry.is_long());
+    assert_eq!(entry.entry_type(), EntryType::Short);
+    assert_eq!(entry.offset(), os_lib.first_entry_offset());
+    assert_eq!(entry.lines().len(), 13);
+    assert_eq!(entry.previous(), None);
+    assert_eq!(entry.see_also(), None);
+
+    let short = Short::try_from(entry).unwrap();
+    let links: Vec<_> = short.links().collect();
+    assert_eq!(links.len(), 13);
+    assert_eq!(
+        links[0].0,
+        " OL_95AppTitle()          Set/get the Windows 95 application title."
+    );
+    assert!(links.iter().all(|(_, offset)| offset.is_some()));
+}
+
+#[rstest]
+fn test_long_entry_accessors_and_see_also_items(mut os_lib: NortonGuide) {
+    let entry = os_lib.skip().unwrap().load().unwrap();
+    assert!(entry.is_long());
+    assert!(!entry.is_short());
+    assert_eq!(entry.entry_type(), EntryType::Long);
+    assert_eq!(entry.lines().len(), 38);
+    assert_eq!(entry.previous(), None);
+    assert!(entry.next().is_some());
+    assert!(entry.parent().exists());
+
+    let see_also = entry.see_also().expect("second entry should have see-also");
+    assert!(!see_also.is_empty());
+    assert_eq!(see_also.len(), see_also.items().len());
+    assert_eq!(see_also.prompt(0), Some(see_also.items()[0].text.as_str()));
+    assert_eq!(see_also.offset(0), see_also.items()[0].offset);
+    assert!(see_also.offset(0).is_some());
 }
 
 // test_rich_guide.rs ends here
