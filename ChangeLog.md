@@ -1,5 +1,13 @@
 # ChangeLog
 
+## Unreleased
+
+**Released WiP**
+
+- Migrated to returning errors rather than allowing code to panic; also
+  migrated various offsets to use `Option`.
+  ([#8](https://github.com/davep/norton-guide-rs/pull/8))
+
 ## v0.0.2
 
 **Released: 2026-12-29**
