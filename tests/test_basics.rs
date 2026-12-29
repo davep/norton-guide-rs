@@ -2,7 +2,10 @@ mod fixtures;
 
 use fixtures::*;
 
+use norton_guide::entry::parent::EntryParent;
+use norton_guide::entry::{Common, EntryType, Short};
 use norton_guide::magic::GuideMaker;
+use norton_guide::reader::Reader;
 use norton_guide::{NortonGuide, NortonGuideError};
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -156,6 +159,34 @@ fn test_guide_credits(valid_guide: PathBuf) {
         NortonGuide::open(valid_guide).unwrap().credits(),
         &expected_credits
     );
+}
+
+#[rstest]
+fn test_common_invalid_entry_type_returns_error(valid_guide: PathBuf) {
+    let mut reader = Reader::new(&valid_guide).unwrap();
+    assert!(matches!(
+        Common::new(&mut reader).unwrap_err(),
+        NortonGuideError::UnexpectedEntryTypeError { .. }
+    ));
+}
+
+#[rstest]
+fn test_short_truncated_stream_returns_io_error(empty_guide: PathBuf) {
+    let mut reader = Reader::new(&empty_guide).unwrap();
+    let common = Common {
+        offset: 0,
+        entry_type: EntryType::Short,
+        size: 10,
+        line_count: 1,
+        has_see_also: false,
+        parent: EntryParent::default(),
+        previous: None,
+        next: None,
+    };
+    assert!(matches!(
+        Short::new(common, &mut reader).unwrap_err(),
+        NortonGuideError::Io(e) if e.kind() == ErrorKind::UnexpectedEof
+    ));
 }
 
 // test_basics.rs ends here

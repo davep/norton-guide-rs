@@ -169,4 +169,20 @@ fn test_count_entry_types(mut os_lib: NortonGuide) {
     assert_eq!(long_count, 25);
 }
 
+#[rstest]
+fn test_first_entry_normalized_offsets(mut os_lib: NortonGuide) {
+    let short = Short::try_from(os_lib.load().unwrap()).unwrap();
+    assert_eq!(short.common.previous, None);
+    assert!(short.offsets.iter().all(Option::is_some));
+}
+
+#[rstest]
+fn test_second_entry_normalized_offsets(mut os_lib: NortonGuide) {
+    let long = Long::try_from(os_lib.skip().unwrap().load().unwrap()).unwrap();
+    assert_eq!(long.common.previous, None);
+    assert!(long.common.next.is_some());
+    let see_also = long.see_also.expect("second entry should have see-also");
+    assert!(see_also.offsets.iter().all(Option::is_some));
+}
+
 // test_rich_guide.rs ends here

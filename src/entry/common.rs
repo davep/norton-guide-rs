@@ -1,5 +1,7 @@
 //! Provides the common entry structure for a Norton Guide database.
 
+use crate::NortonGuideError;
+use crate::entry::optionals::optional_offset;
 use crate::entry::parent::EntryParent;
 use crate::entry::types::EntryType;
 use crate::reader::Reader;
@@ -22,10 +24,10 @@ pub struct Common {
     pub has_see_also: bool,
     /// The parent entry of the current entry.
     pub parent: EntryParent,
-    /// The offset of the previous entry in the Norton Guide database file.
-    pub previous: u32,
-    /// The offset of the next entry in the Norton Guide database file.
-    pub next: u32,
+    /// The optional offset of the previous entry in the Norton Guide database file.
+    pub previous: Option<u32>,
+    /// The optional offset of the next entry in the Norton Guide database file.
+    pub next: Option<u32>,
 }
 
 /// Implementations for the `Common` struct.
@@ -39,18 +41,23 @@ impl Common {
     ///
     /// # Returns
     ///
-    /// * `std::io::Result<Self>` - Returns an `Ok(Common)` if successful,
-    ///   or an `Err(std::io::Error)` if reading fails.
-    pub fn new(guide: &mut Reader) -> std::io::Result<Self> {
+    /// * `Result<Self, NortonGuideError>` - Returns an `Ok(Common)` if
+    ///   successful, or an `Err(NortonGuideError)` if reading fails or the
+    ///   entry type is unrecognized.
+    pub fn new(guide: &mut Reader) -> Result<Self, NortonGuideError> {
+        let offset = guide.position()?;
+        let raw_type = guide.read_encrypted_word()?;
+        let entry_type = EntryType::try_from(raw_type)
+            .map_err(|_| NortonGuideError::UnexpectedEntryTypeError { found: raw_type })?;
         Ok(Self {
-            offset: guide.position()?,
-            entry_type: EntryType::try_from(guide.read_encrypted_word()?).unwrap(),
+            offset,
+            entry_type,
             size: guide.read_encrypted_word()?,
             line_count: guide.read_encrypted_word()?,
             has_see_also: guide.read_encrypted_word()? > 0,
             parent: EntryParent::new(guide)?,
-            previous: guide.read_encrypted_long()?,
-            next: guide.read_encrypted_long()?,
+            previous: optional_offset(guide.read_encrypted_long()?),
+            next: optional_offset(guide.read_encrypted_long()?),
         })
     }
 }

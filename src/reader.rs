@@ -278,6 +278,12 @@ impl Reader {
             .by_ref()
             .take(length as u64)
             .read_to_end(&mut buffer)?;
+        if buffer.is_empty() && length > 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "unexpected EOF while reading encrypted string",
+            ));
+        }
         decrypt(&mut buffer);
         if let Some(nul_index) = buffer.iter().position(|&byte| byte == 0) {
             let over_read = buffer.len() - (nul_index + 1);

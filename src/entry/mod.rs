@@ -84,12 +84,12 @@ mod tests {
                 size: 10,
                 has_see_also: false,
                 parent: EntryParent::default(),
-                previous: 0,
-                next: 0,
+                previous: None,
+                next: None,
                 offset: 0,
             },
             lines: vec!["Short entry line".to_string()],
-            offsets: vec![0],
+            offsets: vec![None],
         });
 
         let long_entry = Entry::Long(Long {
@@ -99,8 +99,8 @@ mod tests {
                 size: 20,
                 has_see_also: false,
                 parent: EntryParent::default(),
-                previous: 0,
-                next: 0,
+                previous: None,
+                next: None,
                 offset: 0,
             },
             lines: vec!["Line 1".to_string(), "Line 2".to_string()],

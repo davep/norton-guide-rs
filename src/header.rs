@@ -46,15 +46,15 @@ impl Header {
         reader.skip(4)?;
         let menu_count = reader.read_word()?;
         let title = reader.read_string(TITLE_LENGTH)?;
-        let mut credits = Vec::with_capacity(CREDITS_COUNT);
-        for _ in 0..CREDITS_COUNT {
-            credits.push(reader.read_string(CREDIT_LENGTH)?);
+        let mut credits: [String; CREDITS_COUNT] = Default::default();
+        for credit in &mut credits {
+            *credit = reader.read_string(CREDIT_LENGTH)?;
         }
         Ok(Self {
             magic,
             menu_count,
             title,
-            credits: credits.try_into().unwrap(),
+            credits,
         })
     }
 

@@ -2,16 +2,18 @@
 
 use crate::NortonGuideError;
 use crate::entry::common::MAX_LINE_LENGTH;
+use crate::entry::optionals::optional_offset;
 use crate::entry::{Common, EntryType};
 use crate::reader::Reader;
 use crate::rle::expand_rle;
 
+/// The `Short` struct represents a short entry in a Norton Guide database file.
 #[derive(Debug, Clone)]
 pub struct Short {
     /// The common entry structure for a Norton Guide short entry.
     pub common: Common,
-    /// The offsets of the lines in the short entry.
-    pub offsets: Vec<u32>,
+    /// The optional target offsets for each line in the short entry.
+    pub offsets: Vec<Option<u32>>,
     /// The lines of text in the short entry.
     pub lines: Vec<String>,
 }
@@ -41,15 +43,11 @@ impl Short {
         let mut offsets = Vec::with_capacity(common.line_count as usize);
         for _ in 0..common.line_count {
             reader.skip(2)?; // Skip a word -- I don't know what this is.
-            offsets.push(reader.read_encrypted_long()?);
+            offsets.push(optional_offset(reader.read_encrypted_long()?));
         }
         let mut lines = Vec::with_capacity(common.line_count as usize);
         for _ in 0..common.line_count {
-            lines.push(
-                reader
-                    .read_encrypted_stringz(MAX_LINE_LENGTH, expand_rle)
-                    .unwrap(),
-            );
+            lines.push(reader.read_encrypted_stringz(MAX_LINE_LENGTH, expand_rle)?);
         }
         Ok(Self {
             common,
