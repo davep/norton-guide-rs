@@ -2,23 +2,20 @@
 
 use crate::NortonGuideError;
 use crate::entry::EntryType;
+use crate::entry::link::Link;
 use crate::entry::optionals::optional_offset;
 use crate::reader::Reader;
 use crate::rle::clean_rle;
 
 /// The `Menu` struct represents a menu entry in a Norton Guide database
-/// file. It contains information about the number of prompts, their
-/// offsets, the title of the menu, and the prompts themselves.
-#[derive(Debug, Clone)]
+/// file. It contains the title of the menu and its paired prompt/offset
+/// items.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Menu {
-    /// The number of prompts in the menu.
-    count: u16,
-    /// The optional target offsets of the prompts in the menu.
-    offsets: Vec<Option<u32>>,
     /// The title of the menu.
     title: String,
-    /// The prompts in the menu.
-    prompts: Vec<String>,
+    /// The prompt items in the menu.
+    items: Vec<Link>,
 }
 
 /// The maximum length of a prompt in menus, in bytes.
@@ -67,21 +64,12 @@ impl Menu {
             prompts.push(guide.read_encrypted_stringz(MAX_PROMPT_LENGTH, clean_rle)?);
         }
         guide.skip(1)?; // Skip the final reserved byte.
-        Ok(Self {
-            count,
-            offsets,
-            title,
-            prompts,
-        })
-    }
-
-    /// Returns the number of prompts in the menu.
-    ///
-    /// # Returns
-    ///
-    /// * `u16` - The number of prompts in the menu.
-    pub fn prompt_count(&self) -> u16 {
-        self.count
+        let items = prompts
+            .into_iter()
+            .zip(offsets)
+            .map(|(text, offset)| Link::new(text, offset))
+            .collect();
+        Ok(Self { title, items })
     }
 
     /// Returns the title of the menu.
@@ -91,6 +79,43 @@ impl Menu {
     /// * `&str` - The title of the menu.
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// Returns the menu's prompt items as a slice of [`Link`] values.
+    ///
+    /// # Returns
+    ///
+    /// * `&[Link]` - A slice containing each prompt paired with its optional
+    ///   target offset.
+    pub fn items(&self) -> &[Link] {
+        &self.items
+    }
+
+    /// Returns the number of prompt items in the menu.
+    ///
+    /// # Returns
+    ///
+    /// * `usize` - The number of items in the menu.
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    /// Returns whether the menu contains no prompt items.
+    ///
+    /// # Returns
+    ///
+    /// * `bool` - `true` if the menu has no items, `false` otherwise.
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    /// Returns the number of prompts in the menu.
+    ///
+    /// # Returns
+    ///
+    /// * `u16` - The number of prompts in the menu.
+    pub fn prompt_count(&self) -> u16 {
+        self.items.len() as u16
     }
 
     /// Returns the prompt at the specified index, if it exists.
@@ -104,7 +129,7 @@ impl Menu {
     /// * `Option<&str>` - Returns `Some(&str)` if a prompt exists at `index`,
     ///   otherwise `None`.
     pub fn prompt(&self, index: usize) -> Option<&str> {
-        self.prompts.get(index).map(|s| s.as_str())
+        self.items.get(index).map(|item| item.text.as_str())
     }
 
     /// Returns the target offset of the prompt at the specified index, if it
@@ -119,7 +144,49 @@ impl Menu {
     /// * `Option<u32>` - Returns `Some(u32)` if the prompt exists and has a
     ///   valid target offset, otherwise `None`.
     pub fn offset(&self, index: usize) -> Option<u32> {
-        self.offsets.get(index).copied().flatten()
+        self.items.get(index).and_then(|item| item.offset)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_menu_empty() {
+        let menu = Menu {
+            title: "Empty".to_string(),
+            items: Vec::new(),
+        };
+        assert_eq!(menu.title(), "Empty");
+        assert!(menu.is_empty());
+        assert_eq!(menu.len(), 0);
+        assert_eq!(menu.prompt_count(), 0);
+        assert!(menu.items().is_empty());
+        assert_eq!(menu.prompt(0), None);
+        assert_eq!(menu.offset(0), None);
+    }
+
+    #[test]
+    fn test_menu_items() {
+        let menu = Menu {
+            title: "Guide".to_string(),
+            items: vec![Link::new("Intro", Some(525)), Link::new("Separator", None)],
+        };
+        assert_eq!(menu.title(), "Guide");
+        assert!(!menu.is_empty());
+        assert_eq!(menu.len(), 2);
+        assert_eq!(menu.prompt_count(), 2);
+        assert_eq!(
+            menu.items(),
+            &[Link::new("Intro", Some(525)), Link::new("Separator", None)]
+        );
+        assert_eq!(menu.prompt(0), Some("Intro"));
+        assert_eq!(menu.offset(0), Some(525));
+        assert_eq!(menu.prompt(1), Some("Separator"));
+        assert_eq!(menu.offset(1), None);
+        assert_eq!(menu.prompt(2), None);
+        assert_eq!(menu.offset(2), None);
     }
 }
 

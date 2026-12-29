@@ -55,6 +55,47 @@ impl Short {
             lines,
         })
     }
+
+    /// Returns an iterator pairing each line of text in the short entry with
+    /// its optional target entry offset.
+    ///
+    /// # Returns
+    ///
+    /// * `impl Iterator<Item = (&str, Option<u32>)>` - An iterator yielding
+    ///   `(line, offset)` pairs for each line in the short entry.
+    pub fn links(&self) -> impl Iterator<Item = (&str, Option<u32>)> {
+        self.lines
+            .iter()
+            .map(String::as_str)
+            .zip(self.offsets.iter().copied())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entry::parent::EntryParent;
+
+    #[test]
+    fn test_short_links() {
+        let short = Short {
+            common: Common {
+                offset: 525,
+                entry_type: EntryType::Short,
+                size: 20,
+                line_count: 2,
+                has_see_also: false,
+                parent: EntryParent::default(),
+                previous: None,
+                next: None,
+            },
+            offsets: vec![Some(1024), None],
+            lines: vec!["First".to_string(), "Second".to_string()],
+        };
+
+        let links: Vec<_> = short.links().collect();
+        assert_eq!(links, vec![("First", Some(1024)), ("Second", None)]);
+    }
 }
 
 // short.rs ends here

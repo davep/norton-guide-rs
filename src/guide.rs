@@ -109,6 +109,15 @@ impl NortonGuide {
         self.header.menu_count()
     }
 
+    /// Returns all menus in the Norton Guide database file as a slice.
+    ///
+    /// # Returns
+    ///
+    /// * `&[Menu]` - A slice containing every [`Menu`] in the guide.
+    pub fn menus(&self) -> &[Menu] {
+        &self.menus
+    }
+
     /// Returns a reference to the `Menu` at the specified index.
     pub fn menu(&self, index: usize) -> Option<&Menu> {
         self.menus.get(index)
