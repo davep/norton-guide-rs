@@ -3,10 +3,13 @@ name = "norton-guide"
 version = "0.0.3"
 edition = "2024"
 authors = ["Dave Pearson"]
-description = "Norton Guide database reading library"
+description = "Library for reading MS-DOS Norton Guide and Expert Help (.ng) database files"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/davep/norton-guide-rs"
 readme = "README.md"
+keywords = ["norton-guide", "expert-help", "ms-dos", "dos", "retrocomputing"]
+categories = ["parser-implementations", "encoding"]
+exclude = [".github/", "Makefile"]
 
 [dependencies]
 thiserror = "2.0.21"

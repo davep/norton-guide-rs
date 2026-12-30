@@ -22,13 +22,6 @@ Add `norton-guide` to your project using Cargo:
 cargo add norton-guide
 ```
 
-Or add it to your `Cargo.toml`:
-
-```toml
-[dependencies]
-norton-guide = "0.0.3"
-```
-
 ## Basic usage
 
 ```rust
