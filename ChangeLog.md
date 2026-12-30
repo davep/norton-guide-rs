@@ -1,5 +1,11 @@
 # ChangeLog
 
+## v1.0.0
+
+**Released 2026-12-30**
+
+- Bumped to "stable".
+
 ## v0.0.3
 
 **Released 2026-12-29**
