@@ -9,6 +9,7 @@ repository = "https://github.com/davep/norton-guide-rs"
 readme = "README.md"
 keywords = ["norton-guide", "expert-help", "ms-dos", "dos", "retrocomputing"]
 categories = ["parser-implementations", "encoding"]
+exclude = [".github/", "Makefile"]
 
 [dependencies]
 thiserror = "2.0.21"
